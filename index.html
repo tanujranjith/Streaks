@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#2a7de1">
+    <meta name="description" content="A gamified to-do and streak tracking app to keep you accountable">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <!-- Botanical design fonts: Playfair Display (headings) + Source Sans 3 (body) -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+    <title>Streak - Stay Accountable</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- (grain removed for a more luxurious, clean canvas) -->
+    <!-- Toast Container -->
+    <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Confetti Container -->
+    <div class="confetti-container" id="confettiContainer"></div>
+
+    <div class="app">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <h1>Streak</h1>
+                <p class="subtitle">Local-first accountability with streaks</p>
+            </div>
+            <div class="header-right">
+                <div class="streak-display">
+                    <span class="streak-current" id="globalStreak">0</span>
+                    <span class="streak-label">day streak</span>
+                    <span class="streak-best" id="globalBest">Best: 0</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="theme-toggle" class="ghost" title="Toggle theme">
+                    <span class="theme-icon">🌙</span>
+                </button>
+                <button id="settings-btn" class="ghost" title="Settings">⚙️</button>
+                <button id="add-task-btn" class="primary">+ Add Task</button>
+            </div>
+        </header>
+
+        <!-- Summary Cards -->
+        <section class="summary-grid">
+            <div class="card">
+                <div class="card-label">This Week</div>
+                <div class="card-value" id="week-completions">0</div>
+                <div class="card-meta">Tasks completed</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Committed Days</div>
+                <div class="card-value" id="week-commit-days">0</div>
+                <div class="card-meta">This week</div>
+            </div>
+            <div class="card freeze-card">
+                <div class="card-label">Freezes Left</div>
+                <div class="card-value" id="freeze-left">2</div>
+                <div class="card-meta">This week</div>
+                <button class="freeze-btn" id="freeze-btn" title="Use freeze for yesterday">❄️</button>
+            </div>
+            <div class="card countdown-card">
+                <div class="card-label">Time Remaining</div>
+                <div class="card-value" id="day-countdown">00:00:00</div>
+                <div class="card-meta">Until next day</div>
+            </div>
+        </section>
+
+        <!-- Calendar Strip -->
+        <section class="calendar-strip">
+            <div class="strip-label">Last 7 days</div>
+            <div class="strip-boxes" id="strip-boxes"></div>
+        </section>
+
+        <!-- View Tabs -->
+        <nav class="view-tabs" role="tablist">
+            <button class="tab active" data-view="today">Today</button>
+            <button class="tab" data-view="all">All Tasks</button>
+            <button class="tab" data-view="stats">Stats</button>
+            <button class="tab" data-view="history">History</button>
+        </nav>
+
+        <!-- Main Content -->
+        <main>
+            <!-- Today View -->
+            <section id="view-today" class="view active">
+                <div class="view-header">
+                    <h2>Today</h2>
+                    <div class="date-pill" id="today-label"></div>
+                </div>
+                <div class="section committed-section">
+                    <h3>Committed Today <span id="commit-count">(0/3)</span></h3>
+                    <div id="today-committed-list" class="task-list"></div>
+                    <div id="today-committed-empty" class="empty-state">
+                        <span class="empty-icon">🎯</span>
+                        <div class="empty-title">No tasks committed</div>
+                        <div class="empty-subtitle">Pick 1-3 tasks below to focus on today</div>
+                    </div>
+                </div>
+                <div class="section">
+                    <h3>Due Today</h3>
+                    <div id="today-due-list" class="task-list"></div>
+                    <div id="today-due-empty" class="empty-state">
+                        <span class="empty-icon">📝</span>
+                        <div class="empty-title">Nothing due today</div>
+                        <div class="empty-subtitle">Press <kbd>N</kbd> or tap + to add a new task</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- All Tasks View -->
+            <section id="view-all" class="view">
+                <div class="view-header">
+                    <h2>All Tasks</h2>
+                    <div class="date-pill">Active tasks</div>
+                </div>
+                <div id="all-list" class="task-list"></div>
+                <div id="all-empty" class="empty-state">
+                    <span class="empty-icon">🚀</span>
+                    <div class="empty-title">No active tasks</div>
+                    <div class="empty-subtitle">Add one to begin your productivity journey</div>
+                </div>
+            </section>
+
+            <!-- Stats View -->
+            <section id="view-stats" class="view">
+                <div class="view-header">
+                    <h2>Your Progress</h2>
+                    <div class="date-pill">Statistics</div>
+                </div>
+                <div class="stats-charts">
+                    <div class="chart-card">
+                        <h4>Weekly Completions</h4>
+                        <div class="bar-chart" id="weekly-chart"></div>
+                    </div>
+                    <div class="chart-card">
+                        <h4>Monthly Overview</h4>
+                        <div class="heatmap" id="monthly-heatmap"></div>
+                    </div>
+                    <div class="chart-card">
+                        <h4>Category Breakdown</h4>
+                        <div class="category-stats" id="category-stats"></div>
+                    </div>
+                    <div class="chart-card">
+                        <h4>Streak Stats</h4>
+                        <div class="streak-stats" id="streak-stats"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- History View -->
+            <section id="view-history" class="view">
+                <div class="view-header">
+                    <h2>History</h2>
+                    <div class="date-pill">Last 14 days</div>
+                </div>
+                <div id="history-list" class="history-list"></div>
+                <div id="history-empty" class="empty-state">
+                    <span class="empty-icon">📅</span>
+                    <div class="empty-title">No history yet</div>
+                    <div class="empty-subtitle">Complete a task today to start tracking</div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Pomodoro Timer Widget -->
+        <div class="pomodoro-widget" id="pomodoro-widget">
+            <div class="pomodoro-header">
+                <span class="pomodoro-title">Focus Timer</span>
+                <button class="pomodoro-close" id="pomodoro-close">✕</button>
+            </div>
+            <div class="pomodoro-display">
+                <svg class="pomodoro-ring" viewBox="0 0 120 120">
+                    <circle class="pomodoro-ring-bg" cx="60" cy="60" r="54"/>
+                    <circle class="pomodoro-ring-fill" id="pomodoro-ring" cx="60" cy="60" r="54"/>
+                </svg>
+                <div class="pomodoro-time" id="pomodoro-time">25:00</div>
+            </div>
+            <div class="pomodoro-controls">
+                <button class="pomodoro-btn" id="pomodoro-start">▶</button>
+                <button class="pomodoro-btn" id="pomodoro-reset">↺</button>
+            </div>
+            <div class="pomodoro-modes">
+                <button class="pomodoro-mode active" data-minutes="25">Focus</button>
+                <button class="pomodoro-mode" data-minutes="5">Short</button>
+                <button class="pomodoro-mode" data-minutes="15">Long</button>
+            </div>
+        </div>
+        <button class="pomodoro-toggle" id="pomodoro-toggle" title="Focus Timer">🍅</button>
+
+        <!-- Keyboard Hints -->
+        <div class="keyboard-hint">
+            <span class="kbd"><kbd>N</kbd> New task</span>
+            <span class="kbd"><kbd>T</kbd> Timer</span>
+            <span class="kbd"><kbd>R</kbd> Reflect</span>
+            <span class="kbd"><kbd>Esc</kbd> Close</span>
+        </div>
+    </div>
+
+    <!-- Add/Edit Task Modal -->
+    <div id="task-modal" class="modal-overlay hidden" aria-hidden="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <div class="modal-header">
+                <h2 id="modal-title">Add Task</h2>
+                <button class="icon-btn" id="close-modal-btn" aria-label="Close">✕</button>
+            </div>
+            <form id="task-form">
+                <input type="hidden" id="edit-task-id" value="">
+                <label>
+                    <span>Title</span>
+                    <input type="text" id="task-title" required maxlength="80" placeholder="What do you need to do?">
+                </label>
+                <label>
+                    <span>Notes</span>
+                    <textarea id="task-notes" rows="2" maxlength="200" placeholder="Optional details..."></textarea>
+                </label>
+                <div class="form-row">
+                    <label class="half">
+                        <span>Category</span>
+                        <div class="category-select">
+                            <button type="button" class="category-btn active" data-category="none" style="--cat-color: #8E8E93">None</button>
+                            <button type="button" class="category-btn" data-category="work" style="--cat-color: #2a7de1">Work</button>
+                            <button type="button" class="category-btn" data-category="health" style="--cat-color: #2fc1b0">Health</button>
+                            <button type="button" class="category-btn" data-category="personal" style="--cat-color: #ffb04f">Personal</button>
+                            <button type="button" class="category-btn" data-category="learning" style="--cat-color: #5856D6">Learning</button>
+                        </div>
+                    </label>
+                </div>
+                <div class="form-row">
+                    <label class="half">
+                        <span>Estimated Time</span>
+                        <div class="time-estimate">
+                            <button type="button" class="estimate-btn" data-minutes="15">15m</button>
+                            <button type="button" class="estimate-btn" data-minutes="30">30m</button>
+                            <button type="button" class="estimate-btn active" data-minutes="0">None</button>
+                            <button type="button" class="estimate-btn" data-minutes="60">1h</button>
+                            <button type="button" class="estimate-btn" data-minutes="120">2h</button>
+                        </div>
+                        <input type="hidden" id="task-estimate" value="0">
+                    </label>
+                </div>
+                <label>
+                    <span>Schedule</span>
+                    <select id="task-schedule">
+                        <option value="once">One-time</option>
+                        <option value="daily">Daily repeating</option>
+                        <option value="weekly">Weekly repeating</option>
+                    </select>
+                </label>
+                <div id="weekly-days" class="weekly-days hidden">
+                    <span>Select Days</span>
+                    <div class="day-options">
+                        <label><input type="checkbox" value="0"><span>Sun</span></label>
+                        <label><input type="checkbox" value="1"><span>Mon</span></label>
+                        <label><input type="checkbox" value="2"><span>Tue</span></label>
+                        <label><input type="checkbox" value="3"><span>Wed</span></label>
+                        <label><input type="checkbox" value="4"><span>Thu</span></label>
+                        <label><input type="checkbox" value="5"><span>Fri</span></label>
+                        <label><input type="checkbox" value="6"><span>Sat</span></label>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="ghost" id="cancel-modal-btn">Cancel</button>
+                    <button type="submit" class="primary" id="submit-task">Save Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-overlay hidden" aria-hidden="true">
+        <div class="modal" role="dialog" aria-modal="true">
+            <div class="modal-header">
+                <h2>Settings</h2>
+                <button class="icon-btn" id="close-settings-btn" aria-label="Close">✕</button>
+            </div>
+            <div class="settings-content">
+                <div class="settings-section">
+                    <h3>Appearance</h3>
+                    <div class="setting-item">
+                        <span>Theme</span>
+                        <select id="theme-select">
+                            <option value="system">System</option>
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <span>Accent Color</span>
+                        <div class="color-picker" id="accent-color-picker">
+                            <button class="color-swatch active" data-color="#2a7de1" style="background: #2a7de1"></button>
+                            <button class="color-swatch" data-color="#2fc1b0" style="background: #2fc1b0"></button>
+                            <button class="color-swatch" data-color="#ffb04f" style="background: #ffb04f"></button>
+                            <button class="color-swatch" data-color="#FF3B30" style="background: #FF3B30"></button>
+                            <button class="color-swatch" data-color="#5856D6" style="background: #5856D6"></button>
+                            <button class="color-swatch" data-color="#FF2D55" style="background: #FF2D55"></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="settings-section">
+                    <h3>Sound & Feedback</h3>
+                    <div class="setting-item">
+                        <span>Sound Effects</span>
+                        <label class="toggle">
+                            <input type="checkbox" id="sound-toggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="setting-item">
+                        <span>Haptic Feedback</span>
+                        <label class="toggle">
+                            <input type="checkbox" id="haptic-toggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="settings-section">
+                    <h3>Data</h3>
+                    <div class="setting-item">
+                        <span>Export Data</span>
+                        <button class="ghost btn-sm" id="export-data">Download JSON</button>
+                    </div>
+                    <div class="setting-item">
+                        <span>Import Data</span>
+                        <label class="ghost btn-sm">
+                            Upload JSON
+                            <input type="file" id="import-data" accept=".json" hidden>
+                        </label>
+                    </div>
+                    <div class="setting-item danger">
+                        <span>Clear All Data</span>
+                        <button class="danger-btn btn-sm" id="clear-data">Reset</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Daily Reflection Modal -->
+    <div id="reflection-modal" class="modal-overlay hidden" aria-hidden="true">
+        <div class="modal" role="dialog" aria-modal="true">
+            <div class="modal-header">
+                <h2>Daily Reflection</h2>
+                <button class="icon-btn" id="close-reflection-btn" aria-label="Close">✕</button>
+            </div>
+            <form id="reflection-form">
+                <div class="reflection-summary" id="reflection-summary"></div>
+                <label>
+                    <span>What went well today? 🎉</span>
+                    <textarea id="reflection-wins" placeholder="Your wins and accomplishments..."></textarea>
+                </label>
+                <label>
+                    <span>What was challenging? 🤔</span>
+                    <textarea id="reflection-challenges" placeholder="Any obstacles or difficulties..."></textarea>
+                </label>
+                <label>
+                    <span>What's the focus for tomorrow? 🎯</span>
+                    <textarea id="reflection-tomorrow" placeholder="Top priorities for tomorrow..."></textarea>
+                </label>
+                <div class="form-group">
+                    <span>How are you feeling?</span>
+                    <div class="mood-selector">
+                        <button type="button" class="mood-btn" data-mood="1">😫</button>
+                        <button type="button" class="mood-btn" data-mood="2">😕</button>
+                        <button type="button" class="mood-btn" data-mood="3">😐</button>
+                        <button type="button" class="mood-btn" data-mood="4">🙂</button>
+                        <button type="button" class="mood-btn" data-mood="5">😄</button>
+                    </div>
+                    <input type="hidden" id="reflection-mood" value="">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="ghost" id="skip-reflection">Skip</button>
+                    <button type="submit" class="primary">Save Reflection</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Milestone Celebration Modal -->
+    <div id="milestone-modal" class="modal-overlay hidden" aria-hidden="true">
+        <div class="modal milestone-modal" role="dialog" aria-modal="true">
+            <div class="milestone-content">
+                <div class="milestone-icon" id="milestone-icon">🏆</div>
+                <h2 class="milestone-title" id="milestone-title">Amazing!</h2>
+                <p class="milestone-message" id="milestone-message"></p>
+                <button class="primary" id="close-milestone">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SVG Definitions -->
+    <svg width="0" height="0" style="position: absolute;">
+        <defs>
+            <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" style="stop-color:#ffb04f"/>
+                <stop offset="100%" style="stop-color:#ff8a00"/>
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <script src="app.js"></script>
+</body>
+</html>
