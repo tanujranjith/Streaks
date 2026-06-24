@@ -1,0 +1,20 @@
+{
+  "name": "Streak - Stay Accountable",
+  "short_name": "Streak",
+  "description": "A gamified to-do and streak tracking app to keep you accountable",
+  "start_url": ".",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EAE3D3",
+  "theme_color": "#B8860B",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "lifestyle"]
+}

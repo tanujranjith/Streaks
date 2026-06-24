@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#B8860B">
+    <meta name="description" content="A gamified to-do and streak tracking app to keep you accountable">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+    <link rel="apple-touch-icon" href="icons/icon.svg">
+    <title>Streak - Stay Accountable</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <h1>Streak</h1>
+                <div class="streak-display">
+                    <span class="streak-current" id="globalStreak">0</span>
+                    <span class="streak-label">day streak</span>
+                    <span class="streak-best" id="globalBest">Best: 0</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="icon-btn" id="themeToggle" title="Toggle theme">
+                    <span class="theme-icon">🌙</span>
+                </button>
+                <button class="icon-btn" id="settingsBtn" title="Settings">
+                    <span>⚙️</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Calendar Strip -->
+        <section class="calendar-strip" id="calendarStrip"></section>
+
+        <!-- Stats Bar -->
+        <section class="stats-bar">
+            <div class="stat">
+                <span class="stat-value" id="completedThisWeek">0</span>
+                <span class="stat-label">Completed This Week</span>
+            </div>
+            <div class="stat">
+                <span class="stat-value" id="committedDaysThisWeek">0</span>
+                <span class="stat-label">Committed Days</span>
+            </div>
+            <div class="stat freeze-stat">
+                <span class="stat-value" id="freezesRemaining">2</span>
+                <span class="stat-label">Freezes Left</span>
+                <button class="freeze-btn" id="useFreezeBtn" title="Use freeze for yesterday">❄︎</button>
+            </div>
+        </section>
+
+        <!-- View Tabs -->
+        <nav class="view-tabs">
+            <button class="tab-btn active" data-view="today">Today</button>
+            <button class="tab-btn" data-view="all">All Tasks</button>
+            <button class="tab-btn" data-view="stats">Stats</button>
+            <button class="tab-btn" data-view="history">History</button>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Today View -->
+            <section class="view active" id="todayView">
+                <!-- Committed Section -->
+                <div class="committed-section" id="committedSection">
+                    <h2>Committed Today <span id="commitCount">(0/3)</span></h2>
+                    <div class="task-list" id="committedTasks">
+                        <div class="empty-state">No tasks committed yet.<br>Commit 1–3 tasks below to start your day.</div>
+                    </div>
+                </div>
+
+                <!-- Today's Tasks -->
+                <div class="tasks-section">
+                    <h2>Due Today</h2>
+                    <div class="task-list" id="todayTasks">
+                        <div class="empty-state">No tasks due today.<br>Tap + to add your first task.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- All Tasks View -->
+            <section class="view" id="allView">
+                <h2>All Active Tasks</h2>
+                <div class="task-list" id="allTasks">
+                    <div class="empty-state">No tasks yet.<br>Tap + to add your first task.</div>
+                </div>
+            </section>
+
+            <!-- History View -->
+            <section class="view" id="historyView">
+                <h2>Past 14 Days</h2>
+                <div class="history-list" id="historyList"></div>
+            </section>
+
+            <!-- Stats View -->
+            <section class="view" id="statsView">
+                <h2>Your Progress</h2>
+                <div class="stats-charts">
+                    <div class="chart-card">
+                        <h3>Weekly Completions</h3>
+                        <div class="bar-chart" id="weeklyChart"></div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Monthly Overview</h3>
+                        <div class="heatmap" id="monthlyHeatmap"></div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Category Breakdown</h3>
+                        <div class="category-stats" id="categoryStats"></div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Streaks</h3>
+                        <div class="streak-stats" id="streakStats"></div>
+                    </div>
+                    <div class="chart-card chart-card-wide">
+                        <h3>Achievements <span id="achievementCount" class="achievement-count">0/0</span></h3>
+                        <div class="achievements-grid" id="achievementsGrid"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Add Task Button -->
+        <button class="add-task-btn" id="addTaskBtn" title="Add new task">+</button>
+
+        <!-- Pomodoro Timer -->
+        <div class="pomodoro-widget" id="pomodoroWidget">
+            <div class="pomodoro-header">
+                <span class="pomodoro-title">Focus Timer</span>
+                <button class="pomodoro-close" id="pomodoroClose">✕</button>
+            </div>
+            <div class="pomodoro-display">
+                <svg class="pomodoro-ring" viewBox="0 0 120 120">
+                    <circle class="pomodoro-ring-bg" cx="60" cy="60" r="54"/>
+                    <circle class="pomodoro-ring-fill" id="pomodoroRing" cx="60" cy="60" r="54"/>
+                </svg>
+                <div class="pomodoro-time" id="pomodoroTime">25:00</div>
+            </div>
+            <div class="pomodoro-controls">
+                <button class="pomodoro-btn" id="pomodoroStart">▶</button>
+                <button class="pomodoro-btn" id="pomodoroReset">↺</button>
+            </div>
+            <div class="pomodoro-modes">
+                <button class="pomodoro-mode active" data-minutes="25">Focus</button>
+                <button class="pomodoro-mode" data-minutes="5">Short</button>
+                <button class="pomodoro-mode" data-minutes="15">Long</button>
+            </div>
+        </div>
+        <button class="pomodoro-toggle" id="pomodoroToggle" title="Focus Timer">🍅</button>
+    </div>
+
+    <!-- Add Task Modal -->
+    <div class="modal-overlay" id="taskModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalTitle">New Task</h2>
+                <button class="close-btn" id="closeModal">✕</button>
+            </div>
+            <form id="taskForm">
+                <input type="hidden" id="editTaskId" value="">
+                <div class="form-group">
+                    <label for="taskTitle">Title</label>
+                    <input type="text" id="taskTitle" placeholder="What do you need to do?" required>
+                </div>
+                <div class="form-group">
+                    <label for="taskNotes">Notes</label>
+                    <textarea id="taskNotes" placeholder="Additional details..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="taskCategory">Category</label>
+                    <div class="category-select">
+                        <button type="button" class="category-btn active" data-category="none" style="--cat-color: var(--text-muted)">None</button>
+                        <button type="button" class="category-btn" data-category="work" style="--cat-color: #5B8AA6">Work</button>
+                        <button type="button" class="category-btn" data-category="health" style="--cat-color: #5E8C5A">Health</button>
+                        <button type="button" class="category-btn" data-category="personal" style="--cat-color: #C9962B">Personal</button>
+                        <button type="button" class="category-btn" data-category="learning" style="--cat-color: #8E6FA8">Learning</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="taskEstimate">Estimated Time</label>
+                    <div class="time-estimate">
+                        <button type="button" class="estimate-btn" data-minutes="15">15m</button>
+                        <button type="button" class="estimate-btn" data-minutes="30">30m</button>
+                        <button type="button" class="estimate-btn active" data-minutes="0">None</button>
+                        <button type="button" class="estimate-btn" data-minutes="60">1h</button>
+                        <button type="button" class="estimate-btn" data-minutes="120">2h</button>
+                    </div>
+                    <input type="hidden" id="taskEstimate" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Repeat</label>
+                    <div class="schedule-options">
+                        <label class="radio-label">
+                            <input type="radio" name="schedule" value="once" checked>
+                            <span>Once</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="schedule" value="daily">
+                            <span>Daily</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="schedule" value="weekly">
+                            <span>Weekly</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group weekly-days" id="weeklyDays" style="display: none;">
+                    <label>Select Days</label>
+                    <div class="day-checkboxes">
+                        <label class="day-checkbox"><input type="checkbox" value="0"><span>Sun</span></label>
+                        <label class="day-checkbox"><input type="checkbox" value="1"><span>Mon</span></label>
+                        <label class="day-checkbox"><input type="checkbox" value="2"><span>Tue</span></label>
+                        <label class="day-checkbox"><input type="checkbox" value="3"><span>Wed</span></label>
+                        <label class="day-checkbox"><input type="checkbox" value="4"><span>Thu</span></label>
+                        <label class="day-checkbox"><input type="checkbox" value="5"><span>Fri</span></label>
+                        <label class="day-checkbox"><input type="checkbox" value="6"><span>Sat</span></label>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelTask">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="submitTask">Add Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Settings</h2>
+                <button class="close-btn" id="closeSettings">✕</button>
+            </div>
+            <div class="settings-content">
+                <div class="settings-section">
+                    <h3>Appearance</h3>
+                    <div class="setting-item">
+                        <span>Theme</span>
+                        <select id="themeSelect">
+                            <option value="system">System</option>
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <span>Accent Color</span>
+                        <div class="color-picker" id="accentColorPicker">
+                            <button class="color-swatch active" data-color="#B8860B" style="background: #B8860B"></button>
+                            <button class="color-swatch" data-color="#5E8C5A" style="background: #5E8C5A"></button>
+                            <button class="color-swatch" data-color="#C9962B" style="background: #C9962B"></button>
+                            <button class="color-swatch" data-color="#C2553D" style="background: #C2553D"></button>
+                            <button class="color-swatch" data-color="#5B8AA6" style="background: #5B8AA6"></button>
+                            <button class="color-swatch" data-color="#8E6FA8" style="background: #8E6FA8"></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="settings-section">
+                    <h3>Sound & Feedback</h3>
+                    <div class="setting-item">
+                        <span>Sound Effects</span>
+                        <label class="toggle">
+                            <input type="checkbox" id="soundToggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="setting-item">
+                        <span>Haptic Feedback</span>
+                        <label class="toggle">
+                            <input type="checkbox" id="hapticToggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="settings-section">
+                    <h3>Data</h3>
+                    <div class="setting-item">
+                        <span>Export Data</span>
+                        <button class="btn btn-secondary btn-sm" id="exportData">Download JSON</button>
+                    </div>
+                    <div class="setting-item">
+                        <span>Import Data</span>
+                        <label class="btn btn-secondary btn-sm">
+                            Upload JSON
+                            <input type="file" id="importData" accept=".json" hidden>
+                        </label>
+                    </div>
+                    <div class="setting-item danger">
+                        <span>Clear All Data</span>
+                        <button class="btn btn-danger btn-sm" id="clearData">Reset</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Daily Reflection Modal -->
+    <div class="modal-overlay" id="reflectionModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Daily Reflection</h2>
+                <button class="close-btn" id="closeReflection">✕</button>
+            </div>
+            <form id="reflectionForm">
+                <div class="reflection-summary" id="reflectionSummary"></div>
+                <div class="form-group">
+                    <label for="reflectionWins">What went well today? 🎉</label>
+                    <textarea id="reflectionWins" placeholder="Your wins and accomplishments..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="reflectionChallenges">What was challenging? 🤔</label>
+                    <textarea id="reflectionChallenges" placeholder="Any obstacles or difficulties..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="reflectionTomorrow">What's the focus for tomorrow? 🎯</label>
+                    <textarea id="reflectionTomorrow" placeholder="Top priorities for tomorrow..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>How are you feeling?</label>
+                    <div class="mood-selector">
+                        <button type="button" class="mood-btn" data-mood="1">😫</button>
+                        <button type="button" class="mood-btn" data-mood="2">😕</button>
+                        <button type="button" class="mood-btn" data-mood="3">😐</button>
+                        <button type="button" class="mood-btn" data-mood="4">🙂</button>
+                        <button type="button" class="mood-btn" data-mood="5">😄</button>
+                    </div>
+                    <input type="hidden" id="reflectionMood" value="">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="skipReflection">Skip</button>
+                    <button type="submit" class="btn btn-primary">Save Reflection</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Milestone Celebration Modal -->
+    <div class="modal-overlay" id="milestoneModal">
+        <div class="modal milestone-modal">
+            <div class="milestone-content">
+                <div class="milestone-icon" id="milestoneIcon">🏆</div>
+                <h2 class="milestone-title" id="milestoneTitle">Amazing!</h2>
+                <p class="milestone-message" id="milestoneMessage"></p>
+                <button class="btn btn-primary" id="closeMilestone">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Achievement Unlock Modal -->
+    <div class="modal-overlay" id="achievementModal">
+        <div class="modal milestone-modal">
+            <div class="milestone-content">
+                <div class="milestone-icon" id="achievementIcon">🏅</div>
+                <div class="achievement-unlocked-label">Achievement Unlocked</div>
+                <h2 class="milestone-title" id="achievementTitle">Achievement</h2>
+                <p class="milestone-message" id="achievementMessage"></p>
+                <button class="btn btn-primary" id="closeAchievement">Nice!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Confetti Container -->
+    <div class="confetti-container" id="confettiContainer"></div>
+
+    <!-- Keyboard Hints -->
+    <div class="keyboard-hint">
+        <span class="kbd"><key>N</key> New task</span>
+        <span class="kbd"><key>T</key> Timer</span>
+        <span class="kbd"><key>R</key> Reflect</span>
+        <span class="kbd"><key>Esc</key> Close</span>
+    </div>
+
+    <!-- SVG Definitions -->
+    <svg width="0" height="0" style="position: absolute;">
+        <defs>
+            <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" style="stop-color:#C9962B"/>
+                <stop offset="100%" style="stop-color:#B8860B"/>
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <script src="app.js"></script>
+</body>
+</html>
